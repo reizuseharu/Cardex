@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardex — Yu-Gi-Oh! Card Lookup</title>
+<meta name="description" content="Look up any Yu-Gi-Oh! card by passcode, Konami ID, or name — matches instantly across all three.">
+<meta name="theme-color" content="#140d07">
+<meta property="og:title" content="Cardex">
+<meta property="og:description" content="Look up any Yu-Gi-Oh! card by passcode, Konami ID, or name.">
+<meta property="og:image" content="https://cardex.reizu.dev/icons/icon-512.png">
+<meta property="og:url" content="https://cardex.reizu.dev">
+<meta property="og:type" content="website">
+<link rel="manifest" href="site.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#140d07;
+    --bg-panel:#20160b;
+    --bg-tile:#241a0f;
+    --border:#4a3a22;
+    --border-soft:#33271650;
+    --gold:#c9a24d;
+    --gold-bright:#f0cf7c;
+    --ink:#f3e9d2;
+    --ink-dim:#a99873;
+    --ink-faint:#75674c;
+
+    --tag-passcode:#f0cf7c;
+    --tag-konami:#7fc7d4;
+    --tag-name:#d19bd9;
+
+    --f-normal:#f2c94c;   --f-normal-ink:#2a1f05;
+    --f-effect:#d9752e;   --f-effect-ink:#2a1503;
+    --f-ritual:#4c7fc1;   --f-ritual-ink:#0a1a2e;
+    --f-fusion:#9564c9;   --f-fusion-ink:#1c0e2e;
+    --f-synchro:#e9e9e9;  --f-synchro-ink:#1a1a1a;
+    --f-xyz:#141414;      --f-xyz-ink:#e9e9e9;
+    --f-link:#4f6fa8;     --f-link-ink:#0a1220;
+    --f-spell:#3f9d63;    --f-spell-ink:#06200f;
+    --f-trap:#c23b7d;     --f-trap-ink:#2a0616;
+    --f-skill:#4aa0c9;    --f-skill-ink:#06202a;
+    --f-token:#8f8f8f;    --f-token-ink:#161616;
+
+    --radius:14px;
+    --serif:'Cinzel',Georgia,'Times New Roman',serif;
+    --sans:'Inter',system-ui,-apple-system,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, #2b1d0f 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .page{max-width:920px;margin:0 auto;padding:48px 20px 40px;}
+
+  /* ---------- Hero ---------- */
+  .hero{text-align:center;margin-bottom:32px;}
+  .eye-mark{margin:0 auto 18px;width:46px;height:46px;}
+  .eye-mark svg{width:100%;height:100%;display:block;}
+  .eye-outline{fill:none;stroke:var(--gold);stroke-width:1.4;}
+  .eye-pupil{fill:var(--gold-bright);}
+  @media (prefers-reduced-motion:no-preference){
+    .eye-pupil{animation:blink 5s ease-in-out infinite;}
+  }
+  @keyframes blink{0%,92%,100%{transform:scaleY(1);}94%{transform:scaleY(0.1);}96%{transform:scaleY(1);}}
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.22em;
+    color:var(--ink-faint);
+    text-transform:uppercase;
+    margin:0 0 12px;
+  }
+  .title{
+    font-family:var(--serif);
+    font-weight:700;
+    font-size:clamp(32px,5vw,44px);
+    letter-spacing:.02em;
+    margin:0 0 10px;
+    background:linear-gradient(180deg,var(--gold-bright),var(--gold));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .sub{
+    color:var(--ink-dim);
+    font-size:15px;
+    margin:0;
+    max-width:440px;
+    margin-inline:auto;
+    line-height:1.5;
+  }
+
+  /* ---------- Search ---------- */
+  .search-wrap{margin:32px 0 8px;}
+  .search-tablet{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:14px 18px;
+    box-shadow:0 1px 0 #ffffff08 inset, 0 20px 40px -20px #000000a0;
+  }
+  .search-tablet:focus-within{
+    border-color:var(--gold);
+    box-shadow:0 0 0 3px #c9a24d22, 0 1px 0 #ffffff08 inset;
+  }
+  .search-tablet svg{flex:none;width:18px;height:18px;stroke:var(--ink-faint);}
+  #query{
+    flex:1;
+    background:none;
+    border:none;
+    outline:none;
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:16px;
+    letter-spacing:.01em;
+  }
+  #query::placeholder{color:var(--ink-faint);}
+  #clearBtn{
+    flex:none;
+    background:none;
+    border:none;
+    color:var(--ink-faint);
+    font-size:20px;
+    line-height:1;
+    cursor:pointer;
+    padding:2px 6px;
+    border-radius:6px;
+  }
+  #clearBtn:hover{color:var(--ink);}
+  #clearBtn[hidden]{display:none;}
+
+  .status{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.04em;
+    color:var(--ink-faint);
+    text-align:center;
+    margin:12px 0 0;
+    min-height:16px;
+  }
+
+  /* ---------- Results ---------- */
+  .results{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
+    gap:14px;
+    margin-top:28px;
+  }
+
+  .card-tile{
+    all:unset;
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    background:var(--bg-tile);
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius);
+    overflow:hidden;
+    transition:transform .15s ease, border-color .15s ease;
+  }
+  .card-tile:hover{transform:translateY(-3px);border-color:var(--border);}
+  .card-tile:focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px;}
+
+  .tile-frame{
+    position:relative;
+    aspect-ratio:59/86;
+    background:#0d0904;
+    border-bottom:3px solid var(--frame,var(--gold));
+  }
+  .tile-frame img{width:100%;height:100%;object-fit:cover;display:block;}
+  .tile-frame .placeholder{
+    width:100%;height:100%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);
+    font-size:28px;
+    color:var(--frame,var(--gold));
+    background:linear-gradient(160deg,#1a1108,#0d0904);
+  }
+
+  .tile-meta{padding:9px 10px 11px;display:flex;flex-direction:column;gap:6px;}
+  .tile-name{
+    font-size:12.5px;
+    font-weight:600;
+    line-height:1.3;
+    margin:0;
+    color:var(--ink);
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .tile-tags{display:flex;flex-wrap:wrap;gap:5px;}
+  .tag{
+    font-family:var(--mono);
+    font-size:9px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    padding:2px 6px;
+    border-radius:999px;
+    border:1px solid currentColor;
+  }
+  .tag-passcode{color:var(--tag-passcode);}
+  .tag-konami{color:var(--tag-konami);}
+  .tag-name{color:var(--tag-name);}
+
+  .tile-ids{
+    font-family:var(--mono);
+    font-size:10px;
+    color:var(--ink-faint);
+    margin:0;
+  }
+
+  /* ---------- Empty / hint states ---------- */
+  .empty-state{
+    text-align:center;
+    padding:48px 20px;
+    color:var(--ink-faint);
+    font-size:14px;
+    border:1px dashed var(--border);
+    border-radius:var(--radius);
+    margin-top:28px;
+  }
+  .empty-state strong{color:var(--ink-dim);font-weight:600;}
+
+  .footer{
+    text-align:center;
+    margin-top:52px;
+    font-size:11.5px;
+    color:var(--ink-faint);
+    line-height:1.6;
+  }
+  .footer a{color:var(--ink-dim);}
+
+  /* ---------- Modal ---------- */
+  .modal{
+    position:fixed;inset:0;
+    background:#0a0603d9;
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;
+    z-index:50;
+  }
+  .modal[hidden]{display:none;}
+  .modal-card{
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:18px;
+    max-width:640px;
+    width:100%;
+    max-height:88vh;
+    overflow:auto;
+    position:relative;
+    padding:28px;
+  }
+  .modal-close{
+    all:unset;
+    position:absolute;top:14px;right:16px;
+    cursor:pointer;
+    font-size:22px;
+    color:var(--ink-faint);
+    width:32px;height:32px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:8px;
+  }
+  .modal-close:hover{color:var(--ink);background:#ffffff0a;}
+  .modal-body{display:grid;grid-template-columns:170px 1fr;gap:22px;}
+  @media (max-width:520px){.modal-body{grid-template-columns:1fr;}}
+  .modal-body img{width:100%;border-radius:10px;display:block;border:2px solid var(--frame,var(--border));}
+  .modal-placeholder{
+    aspect-ratio:59/86;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-size:40px;
+    color:var(--frame,var(--gold));
+    background:linear-gradient(160deg,#1a1108,#0d0904);
+    border:2px solid var(--frame,var(--border));
+  }
+  .modal-type{
+    font-family:var(--mono);
+    font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--frame,var(--gold));
+    margin:0 0 6px;
+  }
+  .modal-name{font-family:var(--serif);font-size:22px;margin:0 0 12px;line-height:1.25;}
+  .modal-stats{
+    display:flex;flex-wrap:wrap;gap:8px 16px;
+    font-family:var(--mono);font-size:12px;color:var(--ink-dim);
+    margin:0 0 14px;
+    padding:10px 0;
+    border-top:1px solid var(--border-soft);
+    border-bottom:1px solid var(--border-soft);
+  }
+  .modal-stats b{color:var(--ink);font-weight:500;}
+  .modal-desc{font-size:13.5px;line-height:1.6;color:var(--ink-dim);white-space:pre-line;margin:0 0 14px;}
+  .modal-ids{display:flex;gap:18px;font-family:var(--mono);font-size:12px;color:var(--ink-faint);flex-wrap:wrap;}
+  .modal-ids span b{color:var(--ink);font-weight:500;}
+  .modal-link{
+    display:inline-block;margin-top:14px;
+    font-family:var(--mono);font-size:11.5px;
+    color:var(--gold-bright);text-decoration:none;
+    border-bottom:1px solid #c9a24d55;
+  }
+  .modal-link:hover{border-color:var(--gold-bright);}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="hero">
+    <div class="eye-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48">
+        <path class="eye-outline" d="M4 24 C 12 10, 36 10, 44 24 C 36 38, 12 38, 4 24 Z"/>
+        <circle class="eye-pupil" cx="24" cy="24" r="6"/>
+        <circle class="eye-outline" cx="24" cy="24" r="6"/>
+      </svg>
+    </div>
+    <p class="eyebrow">Passcode · Konami ID · Name</p>
+    <h1 class="title">Cardex</h1>
+    <p class="sub">Type any identifier below — the index checks all three at once and shows you whatever's live.</p>
+  </div>
+
+  <div class="search-wrap">
+    <div class="search-tablet">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="query" type="text" placeholder="89631139, 12879, or “Blue-Eyes”" autocomplete="off" spellcheck="false">
+      <button id="clearBtn" hidden aria-label="Clear search">×</button>
+    </div>
+    <p id="status" class="status" aria-live="polite">Start typing to search.</p>
+  </div>
+
+  <div id="results" class="results"></div>
+  <div id="emptyState" class="empty-state" hidden></div>
+
+  <div class="footer">
+    Card data and images served live from <a href="https://ygoprodeck.com/api-guide/" target="_blank" rel="noopener">YGOPRODeck</a>.<br>
+    Yu-Gi-Oh! card content is © Konami / 4K Media Inc. This tool is unaffiliated.
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
+
+  const FRAME = {
+    normal:['--f-normal','--f-normal-ink'], effect:['--f-effect','--f-effect-ink'],
+    ritual:['--f-ritual','--f-ritual-ink'], fusion:['--f-fusion','--f-fusion-ink'],
+    synchro:['--f-synchro','--f-synchro-ink'], xyz:['--f-xyz','--f-xyz-ink'],
+    link:['--f-link','--f-link-ink'], spell:['--f-spell','--f-spell-ink'],
+    trap:['--f-trap','--f-trap-ink'], skill:['--f-skill','--f-skill-ink'],
+    token:['--f-token','--f-token-ink']
+  };
+  function frameColor(frameType){
+    const base = (frameType||'normal').replace('_pendulum','');
+    const pair = FRAME[base] || FRAME.normal;
+    return getComputedStyle(document.documentElement).getPropertyValue(pair[0]).trim();
+  }
+
+  const queryEl = document.getElementById('query');
+  const clearBtn = document.getElementById('clearBtn');
+  const statusEl = document.getElementById('status');
+  const resultsEl = document.getElementById('results');
+  const emptyEl = document.getElementById('emptyState');
+  const modal = document.getElementById('modal');
+  const modalBody = document.getElementById('modalBody');
+  const modalClose = document.getElementById('modalClose');
+
+  let debounceTimer = null;
+  let controller = null;
+  let lastCards = new Map(); // id -> {card, tags:Set}
+
+  queryEl.addEventListener('input', () => {
+    clearBtn.hidden = !queryEl.value;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => runSearch(queryEl.value), 350);
+  });
+  clearBtn.addEventListener('click', () => {
+    queryEl.value = '';
+    clearBtn.hidden = true;
+    runSearch('');
+    queryEl.focus();
+  });
+
+  async function fetchTagged(params, tag, signal){
+    const url = new URL(API);
+    Object.entries(params).forEach(([k,v]) => url.searchParams.set(k, v));
+    url.searchParams.set('misc', 'yes');
+    try{
+      const res = await fetch(url.toString(), { signal });
+      if (!res.ok) return { tag, cards: [] };
+      const data = await res.json();
+      return { tag, cards: Array.isArray(data.data) ? data.data : [] };
+    }catch(err){
+      if (err.name === 'AbortError') throw err;
+      return { tag, cards: [] };
+    }
+  }
+
+  async function runSearch(raw){
+    const q = raw.trim();
+    if (controller) controller.abort();
+
+    if (!q){
+      resultsEl.innerHTML = '';
+      emptyEl.hidden = true;
+      statusEl.textContent = 'Start typing to search.';
+      return;
+    }
+
+    const numeric = /^\d{1,12}$/.test(q);
+    if (!numeric && q.length < 2){
+      resultsEl.innerHTML = '';
+      emptyEl.hidden = true;
+      statusEl.textContent = 'Keep typing — name search needs 2+ characters.';
+      return;
+    }
+
+    controller = new AbortController();
+    const { signal } = controller;
+    statusEl.textContent = numeric
+      ? 'Checking passcode · konami id …'
+      : 'Checking name …';
+    emptyEl.hidden = true;
+
+    const jobs = numeric
+      ? [
+          fetchTagged({ id: q }, 'passcode', signal),
+          fetchTagged({ konami_id: q }, 'konami', signal)
+        ]
+      : [ fetchTagged({ fname: q, num: 60, offset: 0, sort: 'name' }, 'name', signal) ];
+
+    let settled;
+    try{
+      settled = await Promise.all(jobs);
+    }catch(err){
+      if (err.name === 'AbortError') return;
+      settled = [];
+    }
+    if (signal.aborted) return;
+
+    const merged = new Map();
+    settled.forEach(({ tag, cards }) => {
+      cards.forEach(card => {
+        if (!merged.has(card.id)) merged.set(card.id, { card, tags: new Set() });
+        merged.get(card.id).tags.add(tag);
+      });
+    });
+    lastCards = merged;
+    render(q, numeric);
+  }
+
+  function score(entry, q, numeric){
+    const exact = entry.tags.has('passcode') || entry.tags.has('konami');
+    if (exact) return 0;
+    const name = entry.card.name.toLowerCase();
+    if (name === q.toLowerCase()) return 1;
+    if (name.startsWith(q.toLowerCase())) return 2;
+    return 3;
+  }
+
+  function render(q, numeric){
+    const entries = Array.from(lastCards.values())
+      .sort((a,b) => score(a,q,numeric) - score(b,q,numeric) || a.card.name.localeCompare(b.card.name));
+
+    if (entries.length === 0){
+      resultsEl.innerHTML = '';
+      emptyEl.hidden = false;
+      emptyEl.innerHTML = `No card matches <strong>"${escapeHtml(q)}"</strong> by passcode, konami id, or name.`;
+      statusEl.textContent = 'No matches.';
+      return;
+    }
+
+    emptyEl.hidden = true;
+    statusEl.textContent = `${entries.length} card${entries.length === 1 ? '' : 's'} found.`;
+
+    resultsEl.innerHTML = entries.map(({ card, tags }) => {
+      const color = frameColor(card.frameType);
+      const img = card.card_images && card.card_images[0];
+      const thumb = img
+        ? `<img src="${img.image_url_small}" alt="${escapeHtml(card.name)}" loading="lazy">`
+        : `<div class="placeholder">${escapeHtml(card.name[0] || '?')}</div>`;
+      const tagChips = [
+        tags.has('passcode') ? '<span class="tag tag-passcode">Passcode</span>' : '',
+        tags.has('konami') ? '<span class="tag tag-konami">Konami ID</span>' : '',
+        tags.has('name') ? '<span class="tag tag-name">Name</span>' : ''
+      ].join('');
+      const kid = card.misc_info && card.misc_info[0] && card.misc_info[0].konami_id;
+      return `
+        <button class="card-tile" data-id="${card.id}">
+          <div class="tile-frame" style="--frame:${color}">${thumb}</div>
+          <div class="tile-meta">
+            <p class="tile-name">${escapeHtml(card.name)}</p>
+            <div class="tile-tags">${tagChips}</div>
+            <p class="tile-ids">PW ${card.id}${kid ? ' · KID ' + kid : ''}</p>
+          </div>
+        </button>`;
+    }).join('');
+
+    resultsEl.querySelectorAll('.card-tile').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const entry = lastCards.get(Number(btn.dataset.id));
+        if (entry) openModal(entry.card);
+      });
+    });
+  }
+
+  function openModal(card){
+    const color = frameColor(card.frameType);
+    const img = card.card_images && card.card_images[0];
+    const art = img
+      ? `<img src="${img.image_url}" alt="${escapeHtml(card.name)}" style="--frame:${color}">`
+      : `<div class="modal-placeholder" style="--frame:${color}">${escapeHtml(card.name[0] || '?')}</div>`;
+
+    const stats = [];
+    if (card.level) stats.push(`<span><b>Lv/Rk</b> ${card.level}</span>`);
+    if (card.linkval) stats.push(`<span><b>Link</b> ${card.linkval}</span>`);
+    if (card.scale !== undefined) stats.push(`<span><b>Scale</b> ${card.scale}</span>`);
+    if (card.attribute) stats.push(`<span><b>Attr</b> ${card.attribute}</span>`);
+    if (card.race) stats.push(`<span><b>Race</b> ${card.race}</span>`);
+    if (card.atk !== undefined) stats.push(`<span><b>ATK</b> ${card.atk}</span>`);
+    if (card.def !== undefined) stats.push(`<span><b>DEF</b> ${card.def}</span>`);
+    if (card.archetype) stats.push(`<span><b>Archetype</b> ${escapeHtml(card.archetype)}</span>`);
+
+    const kid = card.misc_info && card.misc_info[0] && card.misc_info[0].konami_id;
+
+    modalBody.innerHTML = `
+      <div>${art}</div>
+      <div>
+        <p class="modal-type" style="--frame:${color}">${escapeHtml(card.type)}</p>
+        <h2 class="modal-name">${escapeHtml(card.name)}</h2>
+        <div class="modal-stats">${stats.join('') || '<span>No battle stats</span>'}</div>
+        <p class="modal-desc">${escapeHtml(card.desc || '')}</p>
+        <div class="modal-ids">
+          <span>Passcode <b>${card.id}</b></span>
+          <span>Konami ID <b>${kid || '— not listed'}</b></span>
+        </div>
+        <a class="modal-link" href="${card.ygoprodeck_url || '#'}" target="_blank" rel="noopener">View full entry on YGOPRODeck ↗</a>
+      </div>`;
+    modal.hidden = false;
+    modalClose.focus();
+  }
+  function closeModal(){ modal.hidden = true; queryEl.focus(); }
+  modalClose.addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+})();
+</script>
+</body>
+</html>
